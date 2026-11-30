@@ -2,6 +2,15 @@ import { OnloadArgs } from "roamjs-components/types/native";
 import runExtension from "roamjs-components/util/runExtension";
 import openBlockInSidebar from "roamjs-components/writes/openBlockInSidebar";
 import getOrCreatePanel from "~/getOrCreatePanel";
+import {
+  DEFAULT_PANEL_POSITION,
+  PANEL_POSITION_LABELS,
+  PanelPosition,
+  TOP_LAYOUT_CLASS,
+  parsePanelPosition,
+  readSelectValue,
+  setTopLayout,
+} from "~/panelPosition";
 
 type LocationType = "page" | "block";
 
@@ -19,12 +28,16 @@ type BreadcrumbItem = {
 type ExtensionSettings = {
   maxBreadcrumbs: number;
   truncateLength: number;
+  position: PanelPosition;
 };
 
 const DEFAULT_SETTINGS: ExtensionSettings = {
   maxBreadcrumbs: 8,
   truncateLength: 25,
+  position: DEFAULT_PANEL_POSITION,
 };
+
+const TOP_BAR_HEIGHT_PX = 32;
 
 const UI_IDS = {
   panel: "roam-breadcrumbs-panel",
@@ -64,6 +77,7 @@ const readSettings = ({
     value: extensionAPI.settings.get("truncateLength"),
     fallback: DEFAULT_SETTINGS.truncateLength,
   }),
+  position: parsePanelPosition(extensionAPI.settings.get("position")),
 });
 
 const getLocationFromHash = (): Location | null => {
@@ -256,8 +270,22 @@ const createBreadcrumbElement = ({
   return element;
 };
 
-const getContentContainer = (): HTMLElement | null => {
-  const panel = getOrCreatePanel();
+const applyPanelPosition = ({
+  position,
+}: {
+  position: PanelPosition;
+}): HTMLElement | null => {
+  const panel = getOrCreatePanel({ position });
+  setTopLayout({ enabled: position === "top" && panel !== null });
+  return panel;
+};
+
+const getContentContainer = ({
+  position,
+}: {
+  position: PanelPosition;
+}): HTMLElement | null => {
+  const panel = applyPanelPosition({ position });
   if (!panel) return null;
 
   const content = panel.querySelector(UI_SELECTORS.content);
@@ -266,10 +294,12 @@ const getContentContainer = (): HTMLElement | null => {
 
 const renderBreadcrumbs = ({
   truncateLength,
+  position,
 }: {
   truncateLength: number;
+  position: PanelPosition;
 }): void => {
-  const content = getContentContainer();
+  const content = getContentContainer({ position });
   if (!content) return;
 
   content.innerHTML = "";
@@ -315,6 +345,7 @@ const updateBreadcrumbHistory = ({
 const handleNavigation = async ({
   maxBreadcrumbs,
   truncateLength,
+  position,
 }: ExtensionSettings): Promise<void> => {
   const mySeq = ++navigationSeq;
   const location = getLocationFromHash();
@@ -329,7 +360,7 @@ const handleNavigation = async ({
   updateBreadcrumbHistory({ item: breadcrumbItem, maxBreadcrumbs });
   currentLocation = location;
 
-  renderBreadcrumbs({ truncateLength });
+  renderBreadcrumbs({ truncateLength, position });
 };
 
 const injectStyles = (): void => {
@@ -345,6 +376,23 @@ const injectStyles = (): void => {
       flex-grow: 1;
       min-width: 0;
       overflow: hidden;
+    }
+
+    #${UI_IDS.panel}[data-position="top"] {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 15;
+      box-sizing: border-box;
+      height: ${TOP_BAR_HEIGHT_PX}px;
+      background-color: var(--roamjs-surface, #ffffff);
+      border-bottom: 1px solid var(--roamjs-border, rgba(16, 22, 26, 0.15));
+    }
+
+    html.${TOP_LAYOUT_CLASS} .roam-body {
+      margin-top: ${TOP_BAR_HEIGHT_PX}px;
+      height: calc(100dvh - ${TOP_BAR_HEIGHT_PX}px);
     }
 
     .breadcrumbs-content {
@@ -400,6 +448,11 @@ const injectStyles = (): void => {
       user-select: none;
     }
 
+    .bp3-dark #${UI_IDS.panel}[data-position="top"] {
+      background-color: var(--roamjs-surface, #293742);
+      border-bottom-color: var(--roamjs-border, rgba(16, 22, 26, 0.4));
+    }
+
     .bp3-dark #${UI_IDS.panel} .breadcrumb-item:hover:not(.breadcrumb-current) {
       background-color: rgba(255, 255, 255, 0.1);
     }
@@ -432,6 +485,7 @@ const cleanup = (): void => {
 
   document.getElementById(UI_IDS.panel)?.remove();
   document.getElementById(UI_IDS.styles)?.remove();
+  document.documentElement.classList.remove(TOP_LAYOUT_CLASS);
 
   breadcrumbHistory = [];
   currentLocation = null;
@@ -460,11 +514,26 @@ export default runExtension(async ({ extensionAPI }) => {
           placeholder: `${DEFAULT_SETTINGS.truncateLength}`,
         },
       },
+      {
+        id: "position",
+        name: "Position",
+        description:
+          "Inline shows breadcrumbs in the top bar. Top shows them in a full-width bar above the sidebars.",
+        action: {
+          type: "select",
+          items: [PANEL_POSITION_LABELS.inline, PANEL_POSITION_LABELS.top],
+          onChange: (event) => {
+            applyPanelPosition({
+              position: parsePanelPosition(readSelectValue(event)),
+            });
+          },
+        },
+      },
     ],
   });
 
   injectStyles();
-  getOrCreatePanel();
+  applyPanelPosition({ position: readSettings({ extensionAPI }).position });
 
   hashChangeListener = () => {
     const settings = readSettings({ extensionAPI });

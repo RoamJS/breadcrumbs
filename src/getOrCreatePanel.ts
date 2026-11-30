@@ -1,18 +1,49 @@
-const getOrCreatePanel = (): HTMLElement | null => {
-  const existingPanel = document.getElementById("roam-breadcrumbs-panel");
-  if (existingPanel instanceof HTMLElement) return existingPanel;
+import { DEFAULT_PANEL_POSITION, PanelPosition } from "~/panelPosition";
+
+const PANEL_ID = "roam-breadcrumbs-panel";
+
+const getPanelParent = ({
+  position,
+}: {
+  position: PanelPosition;
+}): HTMLElement | null => {
+  // The top bar lives outside Roam's React tree so layout changes never reconcile it away.
+  if (position === "top") return document.body;
 
   // Keep extension DOM out of the sibling list Roam reconciles on sidebar toggles.
   const spacer = document.querySelector(".rm-topbar .rm-topbar__left-spacer");
-  if (!(spacer instanceof HTMLElement)) return null;
+  return spacer instanceof HTMLElement ? spacer : null;
+};
 
+const createPanel = (): HTMLElement => {
   const panel = document.createElement("div");
-  panel.id = "roam-breadcrumbs-panel";
+  panel.id = PANEL_ID;
 
   const content = document.createElement("div");
   content.className = "breadcrumbs-content";
   panel.appendChild(content);
-  spacer.appendChild(panel);
+  return panel;
+};
+
+const getOrCreatePanel = ({
+  position = DEFAULT_PANEL_POSITION,
+}: { position?: PanelPosition } = {}): HTMLElement | null => {
+  const parent = getPanelParent({ position });
+  const existingPanel = document.getElementById(PANEL_ID);
+
+  if (existingPanel instanceof HTMLElement) {
+    existingPanel.dataset.position = position;
+    if (parent && existingPanel.parentElement !== parent) {
+      parent.appendChild(existingPanel);
+    }
+    return existingPanel;
+  }
+
+  if (!parent) return null;
+
+  const panel = createPanel();
+  panel.dataset.position = position;
+  parent.appendChild(panel);
   return panel;
 };
 
