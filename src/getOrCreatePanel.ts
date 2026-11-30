@@ -1,6 +1,6 @@
 import { DEFAULT_PANEL_POSITION, PanelPosition } from "~/panelPosition";
 
-const PANEL_ID = "roam-breadcrumbs-panel";
+export const PANEL_ID = "roam-breadcrumbs-panel";
 
 const getPanelParent = ({
   position,
@@ -32,10 +32,16 @@ const getOrCreatePanel = ({
   const existingPanel = document.getElementById(PANEL_ID);
 
   if (existingPanel instanceof HTMLElement) {
-    existingPanel.dataset.position = position;
-    if (parent && existingPanel.parentElement !== parent) {
-      parent.appendChild(existingPanel);
+    if (existingPanel.parentElement === parent) return existingPanel;
+
+    // A panel left in the wrong place would render unstyled until the next navigation.
+    if (!parent) {
+      existingPanel.remove();
+      return null;
     }
+
+    existingPanel.dataset.position = position;
+    parent.appendChild(existingPanel);
     return existingPanel;
   }
 

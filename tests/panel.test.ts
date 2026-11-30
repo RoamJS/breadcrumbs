@@ -81,6 +81,14 @@ test("moves the existing panel between positions without duplicating it", () => 
   expect(document.querySelectorAll("#roam-breadcrumbs-panel")).toHaveLength(1);
 });
 
+test("removes a top panel when switching inline before the spacer exists", () => {
+  getOrCreatePanel({ position: "top" });
+  document.querySelector(".rm-topbar__left-spacer")!.remove();
+
+  expect(getOrCreatePanel({ position: "inline" })).toBeNull();
+  expect(document.getElementById("roam-breadcrumbs-panel")).toBeNull();
+});
+
 test("defaults unknown position settings to inline", () => {
   expect(parsePanelPosition("Top")).toBe("top");
   expect(parsePanelPosition("Inline")).toBe("inline");

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0
+## Unreleased
 
 - Add a `Position` setting. Choose `Top` to show breadcrumbs in a full-width bar above the sidebars instead of the top bar.
 

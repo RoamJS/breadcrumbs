@@ -1,7 +1,7 @@
 import { OnloadArgs } from "roamjs-components/types/native";
 import runExtension from "roamjs-components/util/runExtension";
 import openBlockInSidebar from "roamjs-components/writes/openBlockInSidebar";
-import getOrCreatePanel from "~/getOrCreatePanel";
+import getOrCreatePanel, { PANEL_ID } from "~/getOrCreatePanel";
 import {
   DEFAULT_PANEL_POSITION,
   PANEL_POSITION_LABELS,
@@ -40,7 +40,7 @@ const DEFAULT_SETTINGS: ExtensionSettings = {
 const TOP_BAR_HEIGHT_PX = 32;
 
 const UI_IDS = {
-  panel: "roam-breadcrumbs-panel",
+  panel: PANEL_ID,
   styles: "roam-breadcrumbs-styles",
 } as const;
 
@@ -523,7 +523,8 @@ export default runExtension(async ({ extensionAPI }) => {
           type: "select",
           items: [PANEL_POSITION_LABELS.inline, PANEL_POSITION_LABELS.top],
           onChange: (event) => {
-            applyPanelPosition({
+            renderBreadcrumbs({
+              truncateLength: readSettings({ extensionAPI }).truncateLength,
               position: parsePanelPosition(readSelectValue(event)),
             });
           },
