@@ -52,6 +52,7 @@ let breadcrumbHistory: BreadcrumbItem[] = [];
 let currentLocation: Location | null = null;
 let hashChangeListener: (() => void) | null = null;
 let navigationSeq = 0;
+let activePosition: PanelPosition = DEFAULT_PANEL_POSITION;
 
 const parsePositiveInteger = ({
   value,
@@ -275,6 +276,7 @@ const applyPanelPosition = ({
 }: {
   position: PanelPosition;
 }): HTMLElement | null => {
+  activePosition = position;
   const panel = getOrCreatePanel({ position });
   setTopLayout({ enabled: position === "top" && panel !== null });
   return panel;
@@ -345,7 +347,6 @@ const updateBreadcrumbHistory = ({
 const handleNavigation = async ({
   maxBreadcrumbs,
   truncateLength,
-  position,
 }: ExtensionSettings): Promise<void> => {
   const mySeq = ++navigationSeq;
   const location = getLocationFromHash();
@@ -360,7 +361,8 @@ const handleNavigation = async ({
   updateBreadcrumbHistory({ item: breadcrumbItem, maxBreadcrumbs });
   currentLocation = location;
 
-  renderBreadcrumbs({ truncateLength, position });
+  // Position may change while the lookup is pending; render with the latest selection.
+  renderBreadcrumbs({ truncateLength, position: activePosition });
 };
 
 const injectStyles = (): void => {
@@ -490,6 +492,7 @@ const cleanup = (): void => {
   breadcrumbHistory = [];
   currentLocation = null;
   navigationSeq = 0;
+  activePosition = DEFAULT_PANEL_POSITION;
 };
 
 export default runExtension(async ({ extensionAPI }) => {
