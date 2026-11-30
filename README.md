@@ -24,6 +24,7 @@ you can jump back instantly and navigate your graph with confidence.**
 
 - `Max breadcrumbs`: max number of prior locations to keep
 - `Truncate length`: max label length before truncation
+- `Position`: `Inline` (default) shows breadcrumbs in the top bar; `Top` shows them in a full-width bar above the sidebars, so they keep their room when the left sidebar is open
 
 ## Acknowledgements
 
