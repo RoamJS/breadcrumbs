@@ -21,7 +21,7 @@
   "license": "MIT",
   "dependencies": {
     "@vercel/blob": "^1.1.1",
-    "roamjs-components": "^0.86.4"
+    "roamjs-components": "^0.91.0"
   },
   "devDependencies": {
     "prettier": "^3.2.5",
